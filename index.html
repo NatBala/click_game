@@ -11,16 +11,16 @@
             font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
             --bg-color: #f7f7ff;
             --text-color: #2d2f36;
-            --box-bg: #ff7c7c;
-            --box-shadow: rgba(255, 124, 124, 0.4);
+            --box-bg: #4a90e2;
+            --box-shadow: rgba(74, 144, 226, 0.4);
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
                 --bg-color: #171923;
                 --text-color: #f7f7ff;
-                --box-bg: #ff9f43;
-                --box-shadow: rgba(255, 159, 67, 0.3);
+                --box-bg: #5ea2ff;
+                --box-shadow: rgba(94, 162, 255, 0.3);
             }
         }
 
@@ -92,6 +92,29 @@
             transform: scale(0.97);
         }
 
+        .give-up {
+            margin-top: 2rem;
+            padding: 0.9rem 2rem;
+            border-radius: 999px;
+            border: none;
+            background: linear-gradient(135deg, #1c1f2b, #3a3f52);
+            color: #f7f7ff;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .give-up.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
         footer {
             margin-top: 1.5rem;
             font-size: 0.9rem;
@@ -106,6 +129,8 @@
     <div class="playground">
         <button class="runaway" type="button">Click me... if you can!</button>
     </div>
+
+    <button class="give-up" type="button">I give up</button>
 
     <footer>Tip: the box has trust issues.</footer>
 
@@ -124,13 +149,14 @@
 
             const arenaPadding = 16;
             let cooldown = false;
+            let surrendered = false;
 
             function randomMessage() {
                 return messages[Math.floor(Math.random() * messages.length)];
             }
 
             function moveBox(force = false) {
-                if (cooldown && !force) {
+                if ((cooldown && !force) || surrendered) {
                     return;
                 }
 
@@ -161,18 +187,53 @@
             }
 
             arena.addEventListener('mousemove', (event) => {
+                if (surrendered) {
+                    return;
+                }
+
                 if (shouldDodge(event.clientX, event.clientY)) {
                     moveBox();
                 }
             });
 
-            box.addEventListener('mouseenter', () => moveBox(true));
-            box.addEventListener('focus', () => moveBox(true));
+            box.addEventListener('mouseenter', () => {
+                if (!surrendered) {
+                    moveBox(true);
+                }
+            });
+
+            box.addEventListener('focus', () => {
+                if (!surrendered) {
+                    moveBox(true);
+                }
+            });
 
             box.addEventListener('click', (event) => {
+                if (surrendered) {
+                    box.textContent = "You win. Easy mode.";
+                    return;
+                }
+
                 event.preventDefault();
                 moveBox(true);
                 box.textContent = "Nice dream though.";
+            });
+
+            const giveUpButton = document.querySelector('.give-up');
+
+            setTimeout(() => {
+                giveUpButton.classList.add('visible');
+            }, 10000);
+
+            giveUpButton.addEventListener('click', () => {
+                surrendered = true;
+                giveUpButton.disabled = true;
+                giveUpButton.textContent = "Alright, enjoy your victory.";
+                box.classList.add('show');
+                box.style.left = '50%';
+                box.style.top = '50%';
+                box.style.transform = 'translate(-50%, -50%)';
+                box.textContent = "Okay, click me.";
             });
 
             // Start things off away from the center so the surprise comes fast.
